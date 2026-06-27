@@ -1,0 +1,41 @@
+{
+  "students" : [ {
+    "id" : "2025001",
+    "name" : "周一",
+    "callCount" : 2,
+    "answerCount" : 0
+  }, {
+    "id" : "2025002",
+    "name" : "周二",
+    "callCount" : 3,
+    "answerCount" : 3
+  }, {
+    "id" : "2025003",
+    "name" : "周三",
+    "callCount" : 2,
+    "answerCount" : 0
+  }, {
+    "id" : "2025004",
+    "name" : "周四",
+    "callCount" : 2,
+    "answerCount" : 0
+  }, {
+    "id" : "2022007",
+    "name" : "周日",
+    "callCount" : 1,
+    "answerCount" : 0
+  }, {
+    "id" : "2023010",
+    "name" : "张三",
+    "callCount" : 1,
+    "answerCount" : 0
+  }, {
+    "id" : "2021022",
+    "name" : "李四",
+    "callCount" : 1,
+    "answerCount" : 1
+  } ],
+  "history" : [ "张三 未回答", "李四 回答正确", "周一 回答错误", "周二 回答正确", "周三 回答错误", "周四 回答错误", "周日 未回答", "周二 回答正确", "张三 回答错误", "李四 回答正确", "周一 回答错误", "周三 回答错误", "周四 未回答", "周二 回答正确" ],
+  "noAnswerCount" : 0,
+  "threshold" : 3
+}

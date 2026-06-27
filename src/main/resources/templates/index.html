@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>课堂随机点名系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #333; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        h1 { text-align: center; color: #1a73e8; margin-bottom: 20px; font-size: 28px; }
+
+        .alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+        .alert-success { background: #e6f4ea; color: #1e7e34; border: 1px solid #c3e6cb; }
+        .alert-error { background: #fce8e6; color: #c5221f; border: 1px solid #f5c6cb; }
+        .alert-warning { background: #fef7e0; color: #b06000; border: 1px solid #fce8b2; }
+
+        .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+        .card {
+            background: #fff; border-radius: 10px; padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px;
+        }
+        .card h2 { font-size: 18px; margin-bottom: 14px; color: #1a73e8; border-bottom: 2px solid #1a73e8; padding-bottom: 8px; }
+
+        textarea { width: 100%; height: 100px; border: 1px solid #ddd; border-radius: 6px; padding: 10px; font-size: 14px; resize: vertical; font-family: 'Microsoft YaHei', sans-serif; }
+        textarea:focus { outline: none; border-color: #1a73e8; }
+
+        .btn {
+            display: inline-block; padding: 8px 20px; border: none; border-radius: 6px;
+            font-size: 14px; cursor: pointer; text-decoration: none; transition: all 0.2s;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        .btn-primary { background: #1a73e8; color: #fff; }
+        .btn-primary:hover { background: #1557b0; }
+        .btn-success { background: #0d904f; color: #fff; }
+        .btn-success:hover { background: #0a7a42; }
+        .btn-danger { background: #d93025; color: #fff; }
+        .btn-danger:hover { background: #b3261e; }
+        .btn-warning { background: #f9ab00; color: #fff; }
+        .btn-warning:hover { background: #e09600; }
+        .btn-outline { background: #fff; color: #1a73e8; border: 1px solid #1a73e8; }
+        .btn-outline:hover { background: #e8f0fe; }
+        .btn-sm { padding: 4px 12px; font-size: 12px; }
+
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 10px 12px; text-align: center; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; color: #555; font-weight: 600; }
+        tr:hover { background: #f8f9fa; }
+
+        .call-area { text-align: center; padding: 30px 0; }
+        .call-result { font-size: 48px; font-weight: bold; color: #1a73e8; margin: 20px 0; min-height: 70px; }
+        .call-status { font-size: 14px; color: #888; margin-bottom: 10px; }
+
+        .history-list { max-height: 300px; overflow-y: auto; font-size: 13px; }
+        .history-item { padding: 6px 10px; border-bottom: 1px solid #f0f0f0; }
+        .history-item:nth-child(odd) { background: #fafafa; }
+
+        .stats-row { display: flex; justify-content: space-around; text-align: center; margin-bottom: 16px; }
+        .stat-item .stat-value { font-size: 28px; font-weight: bold; color: #1a73e8; }
+        .stat-item .stat-label { font-size: 12px; color: #888; margin-top: 4px; }
+
+        .threshold-row { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+        .threshold-row input { width: 60px; padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; text-align: center; }
+
+        .empty-state { text-align: center; padding: 40px 20px; color: #999; }
+        .warning-badge { display: inline-block; background: #fce8e6; color: #c5221f; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-left: 6px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>课堂随机点名系统</h1>
+
+    <!-- Alert messages -->
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+    <div th:if="${warning}" class="alert alert-warning" th:text="${warning}"></div>
+
+    <div class="main-grid">
+        <!-- Left column: Student management -->
+        <div>
+            <!-- Batch import -->
+            <div class="card">
+                <h2>批量导入学生</h2>
+                <form method="post" action="/students/batch">
+                    <textarea name="names" placeholder="每行一个学生，格式：学号 姓名（学号可省略自动生成）&#10;例如：&#10;S1001 张三&#10;李四&#10;王五"></textarea>
+                    <div class="btn-group">
+                        <button type="submit" class="btn btn-primary">导入学生</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Student list -->
+            <div class="card">
+                <h2>
+                    学生名单
+                    <span style="font-size:14px;color:#888;font-weight:normal;" th:text="'（共' + ${students.size()} + '人）'"></span>
+                </h2>
+                <div th:if="${students.empty}" class="empty-state">暂无学生，请先导入</div>
+                <table th:if="${!students.empty}">
+                    <thead>
+                        <tr>
+                            <th>学号</th>
+                            <th>姓名</th>
+                            <th>被点名</th>
+                            <th>回答正确</th>
+                            <th>正确率</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="s : ${students}">
+                            <td th:text="${s.id}"></td>
+                            <td th:text="${s.name}"></td>
+                            <td th:text="${s.callCount}"></td>
+                            <td th:text="${s.answerCount}"></td>
+                            <td th:text="${#numbers.formatDecimal(s.answerRate, 0, 1) + '%'}"></td>
+                            <td>
+                                <a th:href="@{/students/delete/{id}(id=${s.id})}" class="btn btn-danger btn-sm" onclick="return confirm('确定删除该学生吗？')">删除</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Right column: Call & Stats -->
+        <div>
+            <!-- Call area -->
+            <div class="card">
+                <h2>点名</h2>
+                <div class="call-status">
+                    连续未回答：<strong th:text="${noAnswerCount}"></strong> / <span th:text="${threshold}"></span>
+                    <span th:if="${noAnswerCount ge threshold}" class="warning-badge">已触发优选策略</span>
+                </div>
+                <div class="call-area">
+                    <div th:if="${currentStudent != null}" class="call-result" th:text="${currentStudent.name}"></div>
+                    <div th:if="${currentStudent == null}" class="call-result" style="color:#ccc;">准备点名</div>
+                </div>
+                <div class="btn-group" style="justify-content: center;">
+                    <a href="/call" class="btn btn-primary" style="font-size:18px;padding:12px 40px;">随机点名</a>
+                    <a href="/answer/yes" class="btn btn-success" th:if="${currentStudent != null}">回答正确</a>
+                    <a href="/answer/wrong" class="btn btn-warning" th:if="${currentStudent != null}">回答错误</a>
+                    <a href="/answer/no" class="btn btn-danger" th:if="${currentStudent != null}">未回答</a>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="card">
+                <h2>统计概览</h2>
+                <div class="stats-row">
+                    <div class="stat-item">
+                        <div class="stat-value" th:text="${totalCalls}">0</div>
+                        <div class="stat-label">总点名次数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" th:text="${totalAnswers}">0</div>
+                        <div class="stat-label">总回答正确</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" th:text="${overallRate + '%'}">0%</div>
+                        <div class="stat-label">总体正确率</div>
+                    </div>
+                </div>
+
+                <!-- Ranking: by call count -->
+                <div th:if="${!sortedByCalls.empty}">
+                    <h3 style="font-size:14px;margin:14px 0 8px;color:#555;">点名次数排行</h3>
+                    <table>
+                        <thead>
+                            <tr><th>姓名</th><th>学号</th><th>被点名</th><th>正确率</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="s : ${sortedByCalls}">
+                                <td th:text="${s.name}"></td>
+                                <td th:text="${s.id}"></td>
+                                <td th:text="${s.callCount}"></td>
+                                <td th:text="${#numbers.formatDecimal(s.answerRate, 0, 1) + '%'}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- History -->
+            <div class="card">
+                <h2>点名记录</h2>
+                <div th:if="${history.empty}" class="empty-state">暂无记录</div>
+                <div class="history-list" th:if="${!history.empty}">
+                    <div th:each="h : ${history}" class="history-item" th:text="${h}"></div>
+                </div>
+            </div>
+
+            <!-- Settings -->
+            <div class="card">
+                <h2>系统设置</h2>
+                <form method="post" action="/threshold" class="threshold-row">
+                    <label>连续未回答阈值：</label>
+                    <input type="number" name="threshold" th:value="${threshold}" min="1" max="20">
+                    <button type="submit" class="btn btn-primary btn-sm">保存</button>
+                </form>
+                <div class="btn-group" style="margin-top:14px;">
+                    <a href="/reset" class="btn btn-warning btn-sm" onclick="return confirm('确定重置所有统计数据吗？此操作不可恢复！')">重置统计数据</a>
+                    <a href="/clear" class="btn btn-danger btn-sm" onclick="return confirm('确定清空所有学生吗？此操作不可恢复！')">清空所有学生</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
